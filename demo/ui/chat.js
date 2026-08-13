@@ -1,4 +1,10 @@
 // @ts-check
+
+// Tutor build: learners read the teacher's line while (and after) it is
+// spoken, so assistant bubbles linger far longer than the stock 4s default.
+// The stack cap still evicts them as newer turns arrive.
+const ASSISTANT_BUBBLE_LINGER_MS = 30000;
+
 /**
  * ChatView — owns the whole conversation surface: the slide-in history panel,
  * the ephemeral on-orb bubbles, and all the transcript/tool/streaming
@@ -521,11 +527,11 @@ export class ChatView {
       if (!entry) {
         const bubble = this._spawnBubble("assistant", d.text);
         this._asstByResp.set(rid, { bubble, hist: this._appendHistMsg("assistant", d.text, false) });
-        this._bumpDismiss(bubble);
+        this._bumpDismiss(bubble, ASSISTANT_BUBBLE_LINGER_MS);
       } else {
         this._updateBubbleText(entry.bubble, d.text);
         this._updateHistMsg(entry.hist, d.text, false);
-        this._bumpDismiss(entry.bubble);
+        this._bumpDismiss(entry.bubble, ASSISTANT_BUBBLE_LINGER_MS);
       }
       this._markUnread();
     }
