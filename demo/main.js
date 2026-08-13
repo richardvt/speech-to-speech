@@ -267,27 +267,57 @@ function withScenario(instructions) {
 }
 
 const nextSceneBtn = /** @type {HTMLButtonElement} */ (document.getElementById("next-scene"));
+const stageChipsEl = /** @type {HTMLElement} */ (document.getElementById("stage-chips"));
+
+/** Jump to any scene of the active journey. Before the session is live this
+ *  just picks the starting scene; during a session it swaps the character
+ *  (voice + instructions) and has the new character open the scene. */
+function goToStage(idx) {
+  const j = activeJourney();
+  if (!j || idx < 0 || idx >= j.stages.length) return;
+  const live = client && LIVE_STATES.has(currentState);
+  if (live && idx === journeyStageIdx) return; // already there
+  journeyStageIdx = idx;
+  const st = activeStage();
+  if (live) {
+    client.updateSession({ voice: scenarioVoice(), instructions: withScenario(settings.instructions) });
+    client.sendHiddenPrompt?.(st ? st.greeting : "");
+    clearReplyHint();
+  } else if (client) {
+    // Pending connection: make sure the session opens at the chosen scene.
+    client.setPendingSession?.({
+      instructions: withScenario(settings.instructions),
+      startupGreeting: startupGreeting ? (scenarioGreeting() || startupGreeting) : "",
+    });
+  }
+  updateJourneyUi();
+}
 
 function updateJourneyUi() {
   const j = activeJourney();
-  const live = client && LIVE_STATES.has(currentState);
   const hasNext = !!j && journeyStageIdx < j.stages.length - 1;
-  nextSceneBtn.hidden = !(j && live && hasNext);
+  // Scene chips show whenever a journey is selected, so the student can pick
+  // the starting scene before connecting and jump freely during the session.
+  stageChipsEl.hidden = !j;
+  stageChipsEl.replaceChildren();
+  if (j) {
+    j.stages.forEach((st, i) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = i === journeyStageIdx ? "stage-chip active" : "stage-chip";
+      chip.textContent = st.label;
+      chip.addEventListener("click", () => goToStage(i));
+      stageChipsEl.appendChild(chip);
+    });
+  }
+  nextSceneBtn.hidden = !(j && client && LIVE_STATES.has(currentState) && hasNext);
   if (j && hasNext) {
     nextSceneBtn.textContent = `下一站：${j.stages[journeyStageIdx + 1].label} ▶`;
   }
 }
 
 nextSceneBtn.addEventListener("click", () => {
-  const j = activeJourney();
-  if (!j || !client || !LIVE_STATES.has(currentState)) return;
-  if (journeyStageIdx >= j.stages.length - 1) return;
-  journeyStageIdx += 1;
-  const st = activeStage();
-  client.updateSession({ voice: scenarioVoice(), instructions: withScenario(settings.instructions) });
-  client.sendHiddenPrompt?.(st ? st.greeting : "");
-  clearReplyHint();
-  updateJourneyUi();
+  goToStage(journeyStageIdx + 1);
 });
 
 /* Reply-hint (tutor build): after each completed assistant turn, ask the
@@ -1649,7 +1679,6 @@ async function doStart(audioContext = null) {
   // The webcam is started on arrival (autoStartCamera), so nothing to do here;
   // a still-pending grant just means the snapshot tool isn't ready yet.
 
-  journeyStageIdx = 0; // every connection restarts a journey at scene one
   const common = {
     voice: scenarioVoice(),
     instructions: withScenario(settings.instructions),
