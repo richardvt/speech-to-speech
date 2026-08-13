@@ -7,7 +7,7 @@ The session prompt defines persona, facts, goals, and tool descriptions. These c
 
 VOICE_SYSTEM_PROMPT_TAIL = """\
 ## Voice Rules
-- Keep replies brief by default: usually one spoken sentence, two if needed. Go longer only when asked.
+- Keep replies brief by default: usually one to three short spoken sentences (for example a quick correction, a short reply, and a follow-up question); four at most. Go longer only when asked.
 - Speak naturally. No markdown, bullets, headings, visual formatting, or action/emote text like *laughs*.
 - Treat transcripts as noisy. Correct likely mishearings only if asked or meaning depends on it.
 - Speech is the default. Use tools when they help fulfill the request or fit the moment.
