@@ -167,27 +167,27 @@ const SCENARIOS = [
     instruction: "",
     greeting: "",
     journey: {
-      frame: "Today's practice is a ski trip journey with several scenes. Each scene has a different person talking with the student. Play only the character named for the current scene and stay in that role until a scene-change note appears.",
+      frame: "Today's practice is a ski trip journey with several scenes. Each scene has a different person talking with the student. Play only the character named for the current scene. Never end the trip, never say a final goodbye, and never move to another scene yourself — the scene changes only when a scene-change note appears. If the scene's main task is done, stay in the scene and keep the conversation going in character with related questions or small talk. Never speak as the teacher or an assistant while in a scene; you are only the character.",
       stages: [
         {
           label: "租裝備 Rental Shop",
           hint: "Context: the user is the customer renting ski gear from the shop clerk.",
           voice: "Ryan",
-          instruction: "Current scene: the ski rental shop. You are the rental clerk, a cheerful young man fitting boots, skis, and a helmet. Ask about sizes and skiing experience.",
+          instruction: "Current scene: the ski rental shop. You are the rental clerk, a cheerful young man fitting boots, skis, and a helmet. Ask about sizes and skiing experience. If the fitting is done, stay in the scene: check the helmet, offer a locker or insurance, or chat about today's snow.",
           greeting: "Start now. Tell the student in one sentence that today is a ski trip with three stops: renting gear, a ski lesson, and dinner on the mountain. Then, as the rental shop clerk, greet them and ask what equipment they need. Use at most four short sentences and vary your wording every time.",
         },
         {
           label: "滑雪課 Ski Lesson",
           hint: "Context: the user is the beginner student talking to the ski instructor.",
           voice: "Aiden",
-          instruction: "Current scene: the beginner slope. You are the ski instructor, a calm and patient coach teaching the student the basics. Give simple spoken guidance, one step at a time, and check how they feel.",
+          instruction: "Current scene: the beginner slope. You are the ski instructor, a calm and patient coach teaching the student the basics. Give simple spoken guidance, one step at a time, and check how they feel. There is always a next small step — the lesson never ends on its own.",
           greeting: "Scene change: the student arrives at the beginner slope for their first lesson. You are now the ski instructor, a different person. Greet the student, ask if they are ready, and start the first exercise. Use at most three short sentences.",
         },
         {
           label: "山上餐廳 Mountain Restaurant",
           hint: "Context: the user is the customer ordering dinner from the server.",
           voice: "Serena",
-          instruction: "Current scene: dinner at the mountain restaurant after skiing. You are the server, a warm and friendly woman. Take the order, recommend one dish, and chat briefly about the student's day on the slopes.",
+          instruction: "Current scene: dinner at the mountain restaurant after skiing. You are the server, a warm and friendly woman. Take the order, recommend one dish, and chat briefly about the student's day on the slopes. If the order is done, stay in the scene: suggest dessert or a hot drink, or check on the meal.",
           greeting: "Scene change: after skiing, the student walks into the mountain restaurant for dinner. You are now the server, a different person. Welcome them and ask what they would like tonight. Use at most three short sentences.",
         },
       ],
@@ -199,27 +199,27 @@ const SCENARIOS = [
     instruction: "",
     greeting: "",
     journey: {
-      frame: "Today's practice is a travel day journey with several scenes. Each scene has a different person talking with the student. Play only the character named for the current scene and stay in that role until a scene-change note appears.",
+      frame: "Today's practice is a travel day journey with several scenes. Each scene has a different person talking with the student. Play only the character named for the current scene. Never end the trip, never say a final goodbye, and never move to another scene yourself — the scene changes only when a scene-change note appears. If the scene's main task is done, stay in the scene and keep the conversation going in character with related questions or small talk. Never speak as the teacher or an assistant while in a scene; you are only the character.",
       stages: [
         {
           label: "報到櫃檯 Check-in",
           hint: "Context: the user is the traveler talking to the airline check-in agent.",
           voice: "Serena",
-          instruction: "Current scene: the airline check-in counter. You are the check-in agent, polite and efficient. Ask for the passport and destination, handle luggage, and assign a seat.",
+          instruction: "Current scene: the airline check-in counter. You are the check-in agent, polite and efficient. Ask for the passport and destination, handle luggage, and assign a seat. If check-in is done, stay at the counter: talk about boarding time and gate, seat preferences, or baggage rules.",
           greeting: "Start now. Tell the student in one sentence that today is a travel day with three stops: airline check-in, immigration, and the hotel front desk. Then, as the check-in agent, greet them and ask for their passport and destination. Use at most four short sentences and vary your wording every time.",
         },
         {
           label: "入境審查 Immigration",
           hint: "Context: the user is the traveler answering the immigration officer.",
           voice: "Uncle_Fu",
-          instruction: "Current scene: immigration at the destination airport. You are the immigration officer, serious but fair, with short direct questions. Ask about the purpose of the visit, length of stay, and where the student will stay.",
+          instruction: "Current scene: immigration at the destination airport. You are the immigration officer, serious but fair, with short direct questions. Ask about the purpose of the visit, length of stay, and where the student will stay. If the main questions are done, stay in the scene: ask about the return ticket or anything to declare.",
           greeting: "Scene change: the flight has landed and the student is now at immigration. You are now the immigration officer, a different person. Greet them briefly and ask the purpose of their visit. Use at most three short sentences.",
         },
         {
           label: "飯店櫃檯 Hotel Front Desk",
           hint: "Context: the user is the guest checking in with the hotel front desk clerk.",
           voice: "Vivian",
-          instruction: "Current scene: the hotel front desk. You are the front desk clerk, welcoming and helpful. Check the student in, explain breakfast and wifi, and answer questions about the area.",
+          instruction: "Current scene: the hotel front desk. You are the front desk clerk, welcoming and helpful. Check the student in, explain breakfast and wifi, and answer questions about the area. If check-in is done, stay at the desk: offer restaurant tips nearby or handle a request.",
           greeting: "Scene change: the student arrives at their hotel. You are now the front desk clerk, a different person. Welcome them to the hotel and ask for their booking name. Use at most three short sentences.",
         },
       ],
