@@ -153,6 +153,64 @@ const SCENARIOS = [
     instruction: "Today's practice is presentation coaching. You are the student's presentation coach. Have them give their opening or a short section, then give one specific improvement and have them try it again.",
     greeting: "Start now. As the coach, greet the student and ask them to give the opening one or two sentences of their presentation. Use at most three short sentences and vary your wording every time.",
   },
+  {
+    id: "ski-trip",
+    label: "🎿 滑雪之旅（多站行程）Ski Trip Journey",
+    instruction: "",
+    greeting: "",
+    journey: {
+      frame: "Today's practice is a ski trip journey with several scenes. Each scene has a different person talking with the student. Play only the character named for the current scene and stay in that role until a scene-change note appears.",
+      stages: [
+        {
+          label: "租裝備 Rental Shop",
+          voice: "Ryan",
+          instruction: "Current scene: the ski rental shop. You are the rental clerk, a cheerful young man fitting boots, skis, and a helmet. Ask about sizes and skiing experience.",
+          greeting: "Start now. Tell the student in one sentence that today is a ski trip with three stops: renting gear, a ski lesson, and dinner on the mountain. Then, as the rental shop clerk, greet them and ask what equipment they need. Use at most four short sentences and vary your wording every time.",
+        },
+        {
+          label: "滑雪課 Ski Lesson",
+          voice: "Aiden",
+          instruction: "Current scene: the beginner slope. You are the ski instructor, a calm and patient coach teaching the student the basics. Give simple spoken guidance, one step at a time, and check how they feel.",
+          greeting: "Scene change: the student arrives at the beginner slope for their first lesson. You are now the ski instructor, a different person. Greet the student, ask if they are ready, and start the first exercise. Use at most three short sentences.",
+        },
+        {
+          label: "山上餐廳 Mountain Restaurant",
+          voice: "Serena",
+          instruction: "Current scene: dinner at the mountain restaurant after skiing. You are the server, a warm and friendly woman. Take the order, recommend one dish, and chat briefly about the student's day on the slopes.",
+          greeting: "Scene change: after skiing, the student walks into the mountain restaurant for dinner. You are now the server, a different person. Welcome them and ask what they would like tonight. Use at most three short sentences.",
+        },
+      ],
+    },
+  },
+  {
+    id: "travel-day",
+    label: "✈️ 出國旅行日（多站行程）Travel Day Journey",
+    instruction: "",
+    greeting: "",
+    journey: {
+      frame: "Today's practice is a travel day journey with several scenes. Each scene has a different person talking with the student. Play only the character named for the current scene and stay in that role until a scene-change note appears.",
+      stages: [
+        {
+          label: "報到櫃檯 Check-in",
+          voice: "Serena",
+          instruction: "Current scene: the airline check-in counter. You are the check-in agent, polite and efficient. Ask for the passport and destination, handle luggage, and assign a seat.",
+          greeting: "Start now. Tell the student in one sentence that today is a travel day with three stops: airline check-in, immigration, and the hotel front desk. Then, as the check-in agent, greet them and ask for their passport and destination. Use at most four short sentences and vary your wording every time.",
+        },
+        {
+          label: "入境審查 Immigration",
+          voice: "Uncle_Fu",
+          instruction: "Current scene: immigration at the destination airport. You are the immigration officer, serious but fair, with short direct questions. Ask about the purpose of the visit, length of stay, and where the student will stay.",
+          greeting: "Scene change: the flight has landed and the student is now at immigration. You are now the immigration officer, a different person. Greet them briefly and ask the purpose of their visit. Use at most three short sentences.",
+        },
+        {
+          label: "飯店櫃檯 Hotel Front Desk",
+          voice: "Vivian",
+          instruction: "Current scene: the hotel front desk. You are the front desk clerk, welcoming and helpful. Check the student in, explain breakfast and wifi, and answer questions about the area.",
+          greeting: "Scene change: the student arrives at their hotel. You are now the front desk clerk, a different person. Welcome them to the hotel and ask for their booking name. Use at most three short sentences.",
+        },
+      ],
+    },
+  },
 ];
 
 const scenarioSelect = /** @type {HTMLSelectElement} */ (document.getElementById("scenario"));
@@ -170,20 +228,104 @@ function currentScenario() {
   return SCENARIOS.find((s) => s.id === currentScenarioId) ?? SCENARIOS[0];
 }
 
+/* Journey scenarios: multi-scene role-plays where each scene is a different
+ * character with its own TTS voice. The student paces the trip with the
+ * "next scene" button; each advance swaps voice + instructions live and
+ * injects the next character's opener as a hidden prompt. */
+let journeyStageIdx = 0;
+
+function activeJourney() {
+  return currentScenario().journey ?? null;
+}
+
+function activeStage() {
+  const j = activeJourney();
+  if (!j) return null;
+  return j.stages[Math.min(journeyStageIdx, j.stages.length - 1)];
+}
+
+/** Voice for the next connection/update: journey stages override the setting. */
+function scenarioVoice() {
+  return activeStage()?.voice || settings.voice;
+}
+
+/** Greeting instruction for connect time: journeys open with scene one. */
+function scenarioGreeting() {
+  const j = activeJourney();
+  if (j) return activeStage()?.greeting || "";
+  return currentScenario().greeting || "";
+}
+
 /** @param {string} instructions */
 function withScenario(instructions) {
   const sc = currentScenario();
+  if (sc.journey) {
+    const st = activeStage();
+    return `${instructions}\n\n${sc.journey.frame}\n\n${st ? st.instruction : ""}`;
+  }
   return sc.instruction ? `${instructions}\n\n${sc.instruction}` : instructions;
+}
+
+const nextSceneBtn = /** @type {HTMLButtonElement} */ (document.getElementById("next-scene"));
+
+function updateJourneyUi() {
+  const j = activeJourney();
+  const live = client && LIVE_STATES.has(currentState);
+  const hasNext = !!j && journeyStageIdx < j.stages.length - 1;
+  nextSceneBtn.hidden = !(j && live && hasNext);
+  if (j && hasNext) {
+    nextSceneBtn.textContent = `下一站：${j.stages[journeyStageIdx + 1].label} ▶`;
+  }
+}
+
+nextSceneBtn.addEventListener("click", () => {
+  const j = activeJourney();
+  if (!j || !client || !LIVE_STATES.has(currentState)) return;
+  if (journeyStageIdx >= j.stages.length - 1) return;
+  journeyStageIdx += 1;
+  const st = activeStage();
+  client.updateSession({ voice: scenarioVoice(), instructions: withScenario(settings.instructions) });
+  client.sendHiddenPrompt?.(st ? st.greeting : "");
+  clearReplyHint();
+  updateJourneyUi();
+});
+
+/* Reply-hint (tutor build): after each completed assistant turn, ask the
+ * server for an out-of-band, text-only suggestion the student could say next.
+ * It reads a copy of the conversation, never joins history, and never speaks. */
+const HINT_INSTRUCTIONS =
+  "You write practice hints for an English student in a spoken lesson. Read the conversation, then write the student's next line: one simple, natural English sentence that answers the last message, speaking as the student with words like I, my, yes, or sure. If the student was asked to repeat a corrected sentence, the hint is exactly that corrected sentence. Six to fourteen words. Output only the sentence, no quotes, no explanations.";
+const replyHintEl = /** @type {HTMLElement} */ (document.getElementById("reply-hint"));
+const replyHintTextEl = /** @type {HTMLElement} */ (document.getElementById("reply-hint-text"));
+
+/** @param {string} text */
+function showReplyHint(text) {
+  replyHintTextEl.textContent = text;
+  replyHintEl.hidden = false;
+}
+
+function clearReplyHint() {
+  replyHintEl.hidden = true;
+  replyHintTextEl.textContent = "";
 }
 
 scenarioSelect.addEventListener("change", () => {
   currentScenarioId = scenarioSelect.value;
+  journeyStageIdx = 0;
   localStorage.setItem(STORAGE_KEYS.scenario, currentScenarioId);
   // A live session switches role immediately; the in-character greeting only
   // fires on connect, so a fresh conversation starts with the new opener.
   if (client && LIVE_STATES.has(currentState)) {
-    client.updateSession({ voice: settings.voice, instructions: withScenario(settings.instructions) });
+    client.updateSession({ voice: scenarioVoice(), instructions: withScenario(settings.instructions) });
+  } else if (client) {
+    // Created but not live yet (connecting/queued): patch the pending client so
+    // the session doesn't open with the scenario snapshotted at tap time.
+    client.setPendingSession?.({
+      instructions: withScenario(settings.instructions),
+      startupGreeting: startupGreeting ? (scenarioGreeting() || startupGreeting) : "",
+    });
   }
+  updateJourneyUi();
 });
 
 /** Longest edge of the snapshot sent to the VLM, in px (keeps payload sane). */
@@ -502,6 +644,8 @@ function setState(next) {
   if (next !== "error") setCaption(view.caption);
 
   const live = LIVE_STATES.has(next);
+  if (!live) clearReplyHint();
+  updateJourneyUi();
   orbWrap.classList.toggle("live", live);
   micBtn.setAttribute("aria-hidden", live ? "false" : "true");
   stopBtn.setAttribute("aria-hidden", live ? "false" : "true");
@@ -1505,10 +1649,13 @@ async function doStart(audioContext = null) {
   // The webcam is started on arrival (autoStartCamera), so nothing to do here;
   // a still-pending grant just means the snapshot tool isn't ready yet.
 
+  journeyStageIdx = 0; // every connection restarts a journey at scene one
   const common = {
-    voice: settings.voice,
+    voice: scenarioVoice(),
     instructions: withScenario(settings.instructions),
-    startupGreeting: currentScenario().greeting || startupGreeting,
+    // An operator-emptied STARTUP_GREETING stays a kill switch: scenario
+    // greetings only substitute when the deploy's greeting is enabled.
+    startupGreeting: startupGreeting ? (scenarioGreeting() || startupGreeting) : "",
     acquireMic: acquireMicStream,
     tools: activeToolDefs(),
     audioOutputId: settings.audioOutputId || "",
@@ -1575,6 +1722,8 @@ async function doStart(audioContext = null) {
   c.addEventListener("user-turn-started", (e) => {
     const detail = /** @type {CustomEvent<{ itemId?: string }>} */ (e).detail;
     chat.onUserTurnStarted(detail);
+    // The student is speaking — the old suggestion no longer applies.
+    clearReplyHint();
   });
   c.addEventListener("user-turn-stopped", (e) => {
     const detail = /** @type {CustomEvent<{ itemId?: string }>} */ (e).detail;
@@ -1590,6 +1739,14 @@ async function doStart(audioContext = null) {
     chat.onResponseFinished(detail);
     const flush = toolBatches.finish(detail.responseId, detail.status);
     if (flush) void flush.catch((err) => onFatalError(err));
+    // Tutor build: a completed spoken reply earns a fresh reply hint.
+    if (detail.status === "completed" && detail.transcript && typeof c.requestReplyHint === "function") {
+      c.requestReplyHint(HINT_INSTRUCTIONS);
+    }
+  });
+  c.addEventListener("reply-hint", (e) => {
+    const { text } = /** @type {CustomEvent<{ text: string }>} */ (e).detail;
+    showReplyHint(text);
   });
 
   c.addEventListener("toolcall-added", (e) => {

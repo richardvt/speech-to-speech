@@ -743,6 +743,30 @@ export class S2sRtcRealtimeClient extends EventTarget {
     }
   }
 
+  /** Update instructions/greeting on a client that is created but not yet
+   *  configured: both are consumed lazily, so mutating them pre-session is
+   *  race-free. No-op for the greeting once it has been sent.
+   *  @param {{ instructions?: string; startupGreeting?: string }} patch */
+  setPendingSession(patch) {
+    if (typeof patch.instructions === "string") this.options.instructions = patch.instructions;
+    if (typeof patch.startupGreeting === "string" && !this._startupGreetingSent) {
+      this._startupGreeting = patch.startupGreeting.trim();
+    }
+  }
+
+  /** Inject a hidden user prompt and ask for a spoken response — same
+   *  mechanism as the startup greeting, reused for journey scene changes.
+   *  @param {string} text */
+  sendHiddenPrompt(text) {
+    const t = (text || "").trim();
+    if (!t) return;
+    this._send({
+      type: "conversation.item.create",
+      item: { type: "message", role: "user", content: [{ type: "input_text", text: t }] },
+    });
+    this.requestResponse();
+  }
+
   /** Replace the declared tool set on a live session. Always sends `tools` —
    *  an empty array clears them. @param {import("../ws/s2s-ws-client.js").ToolDef[]} tools */
   setTools(tools) {

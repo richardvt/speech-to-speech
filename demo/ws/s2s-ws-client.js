@@ -114,6 +114,9 @@ function _codedError(message, code, extra) {
 const OUTPUT_SAMPLE_RATE = 16000;
 const MIC_CHUNK_MS = 40;
 const RESPONSE_CREATE_ID_METADATA_KEY = "s2s_demo_create_id";
+// Marks the tutor build's out-of-band "reply hint" responses so their events
+// are routed to the hint UI instead of the conversation.
+const HINT_METADATA_KEY = "s2s_tutor_hint";
 
 export class S2sWsRealtimeClient extends EventTarget {
   /** @param {WsClientOptions} options */
@@ -213,6 +216,10 @@ export class S2sWsRealtimeClient extends EventTarget {
     this._sessionConfigured = false;
     this._startupGreeting = options.startupGreeting?.trim() ?? "";
     this._startupGreetingSent = false;
+    // Out-of-band reply-hint state (tutor build): one hint in flight at most.
+    this._hintResponseId = "";
+    this._hintText = "";
+    this._hintPending = false;
     // Bounded, browser-local copy of the exact PCM frames sent over this
     // socket. Backend VAD timestamps turn it into replayable user utterances.
     this._userAudioRecorder = new SentAudioRecorder();
@@ -698,6 +705,12 @@ export class S2sWsRealtimeClient extends EventTarget {
         // otherwise keep playing over the user's barge-in.
         this._playbackNode?.port.postMessage({ kind: "clear" });
         this._aiSpeaking = false;
+        // A reply hint still generating would hold the response slot and block
+        // the answer to what the user is saying right now — cancel it.
+        if (this._hintPending || this._hintResponseId) {
+          this._send({ type: "response.cancel" });
+          this._hintPending = false;
+        }
         this._userAudioRecorder.speechStarted({
           itemId: typeof event.item_id === "string" ? event.item_id : "",
           audioStartMs: Number(event.audio_start_ms),
@@ -728,6 +741,13 @@ export class S2sWsRealtimeClient extends EventTarget {
         break;
 
       case "response.created":
+        // Out-of-band reply hints never own the conversational slot state:
+        // track their id for text routing and leave status/bookkeeping alone.
+        if (event.response?.metadata?.[HINT_METADATA_KEY]) {
+          this._hintResponseId = event.response?.id ?? "";
+          this._hintText = "";
+          break;
+        }
         // A response now owns the slot. Only matching metadata acknowledges
         // our explicit create; automatic responses carry no such marker.
         this._waitingForResponseAfterCollision = false;
@@ -778,7 +798,31 @@ export class S2sWsRealtimeClient extends EventTarget {
         break;
       }
 
+      case "response.output_text.delta": {
+        // Text deltas only occur for text-only responses; in this client that
+        // means the out-of-band reply hint.
+        if (event.response_id && event.response_id === this._hintResponseId) {
+          this._hintText += typeof event.delta === "string" ? event.delta : "";
+        }
+        break;
+      }
+
+      case "response.output_text.done": {
+        if (event.response_id && event.response_id === this._hintResponseId) {
+          const text = ((typeof event.text === "string" && event.text) || this._hintText).trim();
+          if (text) this.dispatchEvent(new CustomEvent("reply-hint", { detail: { text } }));
+        }
+        break;
+      }
+
       case "response.done": {
+        // A finished hint response frees our single-hint gate and stays out of
+        // the conversational bookkeeping below.
+        if (event.response?.id && event.response.id === this._hintResponseId) {
+          this._hintResponseId = "";
+          this._hintPending = false;
+          break;
+        }
         this._aiSpeaking = false;
         // Completion and cancellation both arrive as response.done. Clear only
         // the matching owner: a late terminal for an older response must not
@@ -1030,6 +1074,53 @@ export class S2sWsRealtimeClient extends EventTarget {
     if (Object.keys(session).length > 1) {
       this._send({ type: "session.update", session });
     }
+  }
+
+  /** Update instructions/greeting on a client that is created but not yet
+   *  configured (connecting or queued): both are consumed lazily — options at
+   *  session.created, the greeting when first sent — so mutating them here is
+   *  race-free. No-op for the greeting once it has been sent.
+   *  @param {{ instructions?: string; startupGreeting?: string }} patch */
+  setPendingSession(patch) {
+    if (typeof patch.instructions === "string") this.options.instructions = patch.instructions;
+    if (typeof patch.startupGreeting === "string" && !this._startupGreetingSent) {
+      this._startupGreeting = patch.startupGreeting.trim();
+    }
+  }
+
+  /** Inject a hidden user prompt and ask for a spoken response — the same
+   *  mechanism as the startup greeting, reused by the tutor build for journey
+   *  scene changes. Serialized through requestResponse's create queue.
+   *  @param {string} text */
+  sendHiddenPrompt(text) {
+    const t = (text || "").trim();
+    if (!t || !this._ws || this._ws.readyState !== WebSocket.OPEN) return;
+    this._send({
+      type: "conversation.item.create",
+      item: { type: "message", role: "user", content: [{ type: "input_text", text: t }] },
+    });
+    this.requestResponse();
+  }
+
+  /** Ask for an out-of-band, text-only reply suggestion generated against a
+   *  read-only copy of the current conversation (`conversation: "none"`, no
+   *  `input`). It never joins history and never produces audio; the result
+   *  arrives as a `reply-hint` CustomEvent. Safe to call right after
+   *  `response-finished` — the response slot is free by then.
+   *  @param {string} instructions */
+  requestReplyHint(instructions) {
+    if (!this._ws || this._ws.readyState !== WebSocket.OPEN) return;
+    if (this._hintPending || this._hintResponseId) return;
+    this._hintPending = true;
+    this._send({
+      type: "response.create",
+      response: {
+        conversation: "none",
+        output_modalities: ["text"],
+        metadata: { [HINT_METADATA_KEY]: "1" },
+        instructions,
+      },
+    });
   }
 
   /**

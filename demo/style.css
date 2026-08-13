@@ -2759,3 +2759,59 @@ body.cam-on .footer {
     bottom: 92px;
   }
 }
+
+/* ── Reply hint (tutor build): suggestion shown under the orb ───────────── */
+.reply-hint {
+  position: fixed;
+  bottom: 140px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: min(560px, 86vw);
+  padding: 10px 16px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  z-index: 25;
+}
+.reply-hint-label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.reply-hint-text {
+  font-size: 14px;
+  color: var(--text);
+}
+
+/* Keep the picker clear of the webcam pip when the camera is on. */
+@media (max-width: 1024px) {
+  body.cam-on .scenario-bar {
+    bottom: 240px;
+  }
+}
+@media (max-width: 600px) {
+  body.cam-on .scenario-bar {
+    bottom: 170px;
+  }
+}
+
+/* "Next scene" button for journey scenarios, lives inside the scenario bar. */
+.next-scene {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s;
+}
+.next-scene:hover {
+  border-color: var(--text-dim);
+}

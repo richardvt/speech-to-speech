@@ -56,6 +56,7 @@
         <div class="scenario-bar">
           <label for="scenario">場景 Scenario</label>
           <select id="scenario" aria-label="Practice scenario"></select>
+          <button id="next-scene" class="next-scene" type="button" hidden>下一站 ▶</button>
         </div>
         <div class="orb-wrap">
           <div id="mic-gate" class="mic-gate">
@@ -118,6 +119,10 @@
 
         <p id="circle-caption" class="circle-caption" role="status">Tap to start</p>
         <p id="circle-subcaption" class="circle-subcaption" hidden></p>
+        <div id="reply-hint" class="reply-hint" hidden>
+          <span class="reply-hint-label">💡 你可以說</span>
+          <span id="reply-hint-text" class="reply-hint-text"></span>
+        </div>
 
         <div id="queue-actions" class="queue-actions" hidden>
           <button id="join-queue-btn" class="join-queue-btn" type="button" hidden>
