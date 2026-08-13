@@ -167,7 +167,7 @@ const SCENARIOS = [
     instruction: "",
     greeting: "",
     journey: {
-      frame: "Today's practice is a ski trip journey with several scenes. Each scene has a different person talking with the student. Play only the character named for the current scene. Never end the trip, never say a final goodbye, and never move to another scene yourself — the scene changes only when a scene-change note appears. If the scene's main task is done, stay in the scene and keep the conversation going in character with related questions or small talk. Never speak as the teacher or an assistant while in a scene; you are only the character.",
+      frame: "Today's practice is a ski trip journey with several scenes. Each scene has a different person talking with the student. Play only the character named for the current scene. Never move to another scene yourself and never role-play a scene other than the current one — scene changes only happen when a scene-change note appears. If the scene's main task is done, keep the conversation going in character with related questions or small talk; when the student clearly says goodbye, wrap up the scene politely in character. Never speak as the teacher or an assistant while in a scene; you are only the character.",
       stages: [
         {
           label: "租裝備 Rental Shop",
@@ -199,7 +199,7 @@ const SCENARIOS = [
     instruction: "",
     greeting: "",
     journey: {
-      frame: "Today's practice is a travel day journey with several scenes. Each scene has a different person talking with the student. Play only the character named for the current scene. Never end the trip, never say a final goodbye, and never move to another scene yourself — the scene changes only when a scene-change note appears. If the scene's main task is done, stay in the scene and keep the conversation going in character with related questions or small talk. Never speak as the teacher or an assistant while in a scene; you are only the character.",
+      frame: "Today's practice is a travel day journey with several scenes. Each scene has a different person talking with the student. Play only the character named for the current scene. Never move to another scene yourself and never role-play a scene other than the current one — scene changes only happen when a scene-change note appears. If the scene's main task is done, keep the conversation going in character with related questions or small talk; when the student clearly says goodbye, wrap up the scene politely in character. Never speak as the teacher or an assistant while in a scene; you are only the character.",
       stages: [
         {
           label: "報到櫃檯 Check-in",
@@ -292,6 +292,7 @@ function goToStage(idx) {
   const live = client && LIVE_STATES.has(currentState);
   if (live && idx === journeyStageIdx) return; // already there
   journeyStageIdx = idx;
+  lastUserUtterance = ""; // the goodbye that ended the last scene must not end this one
   const st = activeStage();
   if (live) {
     client.updateSession({ voice: scenarioVoice(), instructions: withScenario(settings.instructions) });
@@ -341,14 +342,23 @@ const HINT_BASE =
   "You write reply hints for an English student practicing spoken English. In the conversation, the assistant is the teacher or a role-play character, and the user is the student. Read the assistant's last message, then write the student's natural next line: one or two simple English sentences replying as the user. Never speak as the assistant's character and never repeat the assistant's own words. If the student was asked to repeat a corrected sentence, output exactly that corrected sentence. For example, if a check-in agent asked for passport and destination, a good hint is: Here is my passport. I am flying to Tokyo. Output only the hint sentence, no quotes, no explanations.";
 
 /** Hint prompt grounded in the active scenario, so the model knows which side
- *  of the role-play the student is on. */
+ *  of the role-play the student is on. In journey mode the same request also
+ *  classifies whether the current scene has wrapped up (both sides said
+ *  goodbye / business done) so the client can auto-advance to the next scene. */
 function hintInstructions() {
   const sc = currentScenario();
   const ctx = sc.journey ? activeStage()?.hint : sc.hint;
-  return ctx ? `${HINT_BASE} ${ctx}` : HINT_BASE;
+  const base = ctx ? `${HINT_BASE} ${ctx}` : HINT_BASE;
+  if (!sc.journey) return base;
+  return (
+    base +
+    " Additionally, decide if this scene of the role-play is finished: answer yes ONLY when the student's message is clearly a farewell that ends the visit, like bye, goodbye, see you, or that is all, AND the scene's business is complete. Saying thanks, agreeing, or answering a question is NOT a farewell. When unsure, answer no. Output exactly two lines. First line: SCENE_DONE: yes or SCENE_DONE: no. Second line: HINT: followed by the hint sentence."
+  );
 }
 const replyHintEl = /** @type {HTMLElement} */ (document.getElementById("reply-hint"));
 const replyHintTextEl = /** @type {HTMLElement} */ (document.getElementById("reply-hint-text"));
+/** The student's last finished utterance, fed into hint/scene-done requests. */
+let lastUserUtterance = "";
 
 /** @param {string} text */
 function showReplyHint(text) {
@@ -1701,6 +1711,7 @@ async function doStart(audioContext = null) {
   // The webcam is started on arrival (autoStartCamera), so nothing to do here;
   // a still-pending grant just means the snapshot tool isn't ready yet.
 
+  lastUserUtterance = "";
   const common = {
     voice: scenarioVoice(),
     instructions: withScenario(settings.instructions),
@@ -1769,6 +1780,9 @@ async function doStart(audioContext = null) {
   c.addEventListener("transcript", (e) => {
     const d = /** @type {CustomEvent<{ role: "user" | "assistant"; text: string; partial: boolean; itemId?: string; responseId?: string }>} */ (e).detail;
     chat.onTranscript(d);
+    // Remember the student's last finished utterance — the reply-hint request
+    // includes it so scene-done detection can see the goodbye.
+    if (d.role === "user" && !d.partial && d.text) lastUserUtterance = d.text;
   });
   c.addEventListener("user-turn-started", (e) => {
     const detail = /** @type {CustomEvent<{ itemId?: string }>} */ (e).detail;
@@ -1792,14 +1806,34 @@ async function doStart(audioContext = null) {
     const flush = toolBatches.finish(detail.responseId, detail.status);
     if (flush) void flush.catch((err) => onFatalError(err));
     // Tutor build: a completed spoken reply earns a fresh reply hint, grounded
-    // only in the line just spoken (full history would leak stage directions).
+    // only in the latest exchange (full history would leak stage directions).
     if (detail.status === "completed" && detail.transcript && typeof c.requestReplyHint === "function") {
-      c.requestReplyHint(hintInstructions(), detail.transcript);
+      const studentPart = lastUserUtterance ? `The student said: "${lastUserUtterance}" Then the` : "The";
+      c.requestReplyHint(
+        hintInstructions(),
+        `${studentPart} teacher or role-play character just said to the student: "${detail.transcript}" Write the student's reply now.`,
+      );
     }
   });
   c.addEventListener("reply-hint", (e) => {
     const { text } = /** @type {CustomEvent<{ text: string }>} */ (e).detail;
-    showReplyHint(text);
+    // Journey mode replies carry a SCENE_DONE classification ahead of the hint.
+    const doneMatch = text.match(/SCENE_DONE:\s*(yes|no)/i);
+    const hintMatch = text.match(/HINT:\s*([\s\S]+)/i);
+    const hintText = (hintMatch ? hintMatch[1] : doneMatch ? "" : text).trim();
+    const j = activeJourney();
+    // Belt and braces: a small model misreads "thanks" as a farewell, so the
+    // student's own words must ALSO contain an explicit goodbye before we move.
+    const FAREWELL_RE = /\b(bye|good\s?bye|see you|see ya|that'?s (all|it)|i'?m (done|all set)|no (more|other) questions?|farewell)\b/i;
+    if (j && doneMatch && doneMatch[1].toLowerCase() === "yes" && FAREWELL_RE.test(lastUserUtterance)) {
+      if (journeyStageIdx < j.stages.length - 1) {
+        goToStage(journeyStageIdx + 1); // scene wrapped up — walk to the next stop
+      } else {
+        showReplyHint("🎉 行程完成！換個場景再練一輪，或繼續跟他聊。");
+      }
+      return;
+    }
+    if (hintText) showReplyHint(hintText);
   });
 
   c.addEventListener("toolcall-added", (e) => {

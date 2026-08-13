@@ -1109,12 +1109,14 @@ export class S2sWsRealtimeClient extends EventTarget {
    *  the hint. Never joins history, never produces audio; the result arrives
    *  as a `reply-hint` CustomEvent. Safe to call right after
    *  `response-finished` — the response slot is free by then.
-   *  @param {string} instructions @param {string} lastAssistantLine */
-  requestReplyHint(instructions, lastAssistantLine) {
+   *  @param {string} instructions @param {string} contextText Pre-built
+   *  description of the exchange (caller controls exactly what the hint
+   *  model sees). */
+  requestReplyHint(instructions, contextText) {
     if (!this._ws || this._ws.readyState !== WebSocket.OPEN) return;
     if (this._hintPending || this._hintResponseId) return;
-    const line = (lastAssistantLine || "").trim();
-    if (!line) return;
+    const text = (contextText || "").trim();
+    if (!text) return;
     this._hintPending = true;
     this._send({
       type: "response.create",
@@ -1127,12 +1129,7 @@ export class S2sWsRealtimeClient extends EventTarget {
           {
             type: "message",
             role: "user",
-            content: [
-              {
-                type: "input_text",
-                text: `The teacher or role-play character just said to the student: "${line}" Write the student's reply now.`,
-              },
-            ],
+            content: [{ type: "input_text", text }],
           },
         ],
       },
