@@ -2719,3 +2719,43 @@ body.cam-on .footer {
   .footer { display: none; }
   .circle { width: clamp(120px, min(50vw, 46vh), 240px); }
 }
+
+/* ── Practice-scenario picker (tutor build) ─────────────────────────────── */
+.scenario-bar {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 30;
+}
+.scenario-bar label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.scenario-bar select {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  outline: none;
+  max-width: 240px;
+}
+.scenario-bar select:focus {
+  border-color: var(--text-dim);
+}
+/* Narrow/medium screens: the top bar is crowded, park the picker above the footer. */
+@media (max-width: 1024px) {
+  .scenario-bar {
+    top: auto;
+    bottom: 92px;
+  }
+}

@@ -43,6 +43,7 @@ const STORAGE_KEYS = {
   directUrl: "s2s.ws.directUrl",
   voice: "s2s.ws.voice",
   instructions: "s2s.ws.instructions",
+  scenario: "s2s.ws.scenario",
   tools: "s2s.ws.tools",
   searchKey: "s2s.ws.searchKey",
   noiseGate: "s2s.ws.noiseGate",
@@ -98,6 +99,92 @@ const TOOL_DEFS = {
     parameters: { type: "object", properties: {}, required: [] },
   },
 };
+
+/* Fixed practice scenarios layered on top of the teacher persona. `instruction`
+ * is appended to the session instructions; `greeting` replaces the server's
+ * startup greeting so the model opens in character on connect. */
+const SCENARIOS = [
+  { id: "free", label: "自由聊天 Free Talk", instruction: "", greeting: "" },
+  {
+    id: "interview",
+    label: "求職面試 Job Interview",
+    instruction: "Today's practice is a job interview role-play. You are the interviewer. Stay in character, ask one interview question at a time, and follow up on the student's answers.",
+    greeting: "Start now. As the interviewer, greet the student briefly, thank them for coming in, and ask them to introduce themselves. Use at most three short sentences and vary your wording every time.",
+  },
+  {
+    id: "restaurant",
+    label: "餐廳點餐 Restaurant",
+    instruction: "Today's practice is a restaurant role-play. You are the waiter at a casual restaurant. Stay in character: seat the student, take their order, and handle questions about the menu.",
+    greeting: "Start now. As the waiter, welcome the student to the restaurant and ask what they would like to order or whether they want a recommendation. Use at most three short sentences and vary your wording every time.",
+  },
+  {
+    id: "cafe",
+    label: "點咖啡手搖飲 Café Order",
+    instruction: "Today's practice is a café role-play. You are the barista at a busy coffee and bubble tea shop. Stay in character: take the order and ask about size, sugar, and ice.",
+    greeting: "Start now. As the barista, greet the student and ask what they would like to drink today. Use at most three short sentences and vary your wording every time.",
+  },
+  {
+    id: "airport",
+    label: "機場通關 Airport",
+    instruction: "Today's practice is an airport role-play. You are the immigration officer. Stay in character: ask about the purpose of the visit, length of stay, and where the student will stay.",
+    greeting: "Start now. As the immigration officer, greet the student politely and ask the purpose of their visit. Use at most three short sentences and vary your wording every time.",
+  },
+  {
+    id: "hotel",
+    label: "飯店入住與反映問題 Hotel",
+    instruction: "Today's practice is a hotel role-play. You are the front desk clerk. Stay in character: handle check-in, requests, and polite complaints about the room.",
+    greeting: "Start now. As the front desk clerk, welcome the student to the hotel and ask how you can help them today. Use at most three short sentences and vary your wording every time.",
+  },
+  {
+    id: "shopping",
+    label: "購物退換貨 Store Return",
+    instruction: "Today's practice is a store role-play. You are the clerk at the service counter. Stay in character: handle a return or exchange, and ask about the receipt and the problem with the item.",
+    greeting: "Start now. As the store clerk, greet the student and ask how you can help with their item today. Use at most three short sentences and vary your wording every time.",
+  },
+  {
+    id: "smalltalk",
+    label: "同事閒聊 Office Small Talk",
+    instruction: "Today's practice is office small talk. You are the student's friendly coworker chatting in the office pantry. Stay in character and keep the chat light: weekends, food, work, and plans.",
+    greeting: "Start now. As the coworker, greet the student casually and start some small talk, like asking about their weekend or lunch. Use at most three short sentences and vary your wording every time.",
+  },
+  {
+    id: "presentation",
+    label: "英文簡報教練 Presentation Coach",
+    instruction: "Today's practice is presentation coaching. You are the student's presentation coach. Have them give their opening or a short section, then give one specific improvement and have them try it again.",
+    greeting: "Start now. As the coach, greet the student and ask them to give the opening one or two sentences of their presentation. Use at most three short sentences and vary your wording every time.",
+  },
+];
+
+const scenarioSelect = /** @type {HTMLSelectElement} */ (document.getElementById("scenario"));
+let currentScenarioId = localStorage.getItem(STORAGE_KEYS.scenario) || "free";
+if (!SCENARIOS.some((s) => s.id === currentScenarioId)) currentScenarioId = "free";
+for (const s of SCENARIOS) {
+  const opt = document.createElement("option");
+  opt.value = s.id;
+  opt.textContent = s.label;
+  scenarioSelect.appendChild(opt);
+}
+scenarioSelect.value = currentScenarioId;
+
+function currentScenario() {
+  return SCENARIOS.find((s) => s.id === currentScenarioId) ?? SCENARIOS[0];
+}
+
+/** @param {string} instructions */
+function withScenario(instructions) {
+  const sc = currentScenario();
+  return sc.instruction ? `${instructions}\n\n${sc.instruction}` : instructions;
+}
+
+scenarioSelect.addEventListener("change", () => {
+  currentScenarioId = scenarioSelect.value;
+  localStorage.setItem(STORAGE_KEYS.scenario, currentScenarioId);
+  // A live session switches role immediately; the in-character greeting only
+  // fires on connect, so a fresh conversation starts with the new opener.
+  if (client && LIVE_STATES.has(currentState)) {
+    client.updateSession({ voice: settings.voice, instructions: withScenario(settings.instructions) });
+  }
+});
 
 /** Longest edge of the snapshot sent to the VLM, in px (keeps payload sane). */
 const SNAPSHOT_MAX_EDGE = 768;
@@ -1100,7 +1187,7 @@ settingsForm.addEventListener("submit", (event) => {
   // output can switch live when the browser supports AudioContext.setSinkId;
   // mic device changes need a Restart (new getUserMedia stream).
   if (client && LIVE_STATES.has(currentState)) {
-    client.updateSession({ voice: settings.voice, instructions: settings.instructions });
+    client.updateSession({ voice: settings.voice, instructions: withScenario(settings.instructions) });
     if (typeof client.setAudioOutputDevice === "function") {
       void client.setAudioOutputDevice(settings.audioOutputId);
     }
@@ -1420,8 +1507,8 @@ async function doStart(audioContext = null) {
 
   const common = {
     voice: settings.voice,
-    instructions: settings.instructions,
-    startupGreeting,
+    instructions: withScenario(settings.instructions),
+    startupGreeting: currentScenario().greeting || startupGreeting,
     acquireMic: acquireMicStream,
     tools: activeToolDefs(),
     audioOutputId: settings.audioOutputId || "",
