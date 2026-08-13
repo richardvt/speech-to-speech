@@ -282,6 +282,7 @@ function withScenario(instructions) {
 
 const nextSceneBtn = /** @type {HTMLButtonElement} */ (document.getElementById("next-scene"));
 const stageChipsEl = /** @type {HTMLElement} */ (document.getElementById("stage-chips"));
+const voiceBadgeEl = /** @type {HTMLElement} */ (document.getElementById("voice-badge"));
 
 /** Jump to any scene of the active journey. Before the session is live this
  *  just picks the starting scene; during a session it swaps the character
@@ -311,6 +312,7 @@ function goToStage(idx) {
 function updateJourneyUi() {
   const j = activeJourney();
   const hasNext = !!j && journeyStageIdx < j.stages.length - 1;
+  voiceBadgeEl.textContent = `🔊 ${scenarioVoice()}`;
   // Scene chips show whenever a journey is selected, so the student can pick
   // the starting scene before connecting and jump freely during the session.
   stageChipsEl.hidden = !j;
@@ -1393,11 +1395,14 @@ settingsForm.addEventListener("submit", (event) => {
   // output can switch live when the browser supports AudioContext.setSinkId;
   // mic device changes need a Restart (new getUserMedia stream).
   if (client && LIVE_STATES.has(currentState)) {
-    client.updateSession({ voice: settings.voice, instructions: withScenario(settings.instructions) });
+    // scenarioVoice(): during a journey the stage character keeps their voice —
+    // saving settings must not snap the barista back to the default speaker.
+    client.updateSession({ voice: scenarioVoice(), instructions: withScenario(settings.instructions) });
     if (typeof client.setAudioOutputDevice === "function") {
       void client.setAudioOutputDevice(settings.audioOutputId);
     }
   }
+  updateJourneyUi();
 });
 
 // The noise gate applies live (worklet param), so tune it without a restart:
