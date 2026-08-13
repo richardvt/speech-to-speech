@@ -108,48 +108,56 @@ const SCENARIOS = [
   {
     id: "interview",
     label: "求職面試 Job Interview",
+    hint: "Context: the user is the job candidate talking to the interviewer.",
     instruction: "Today's practice is a job interview role-play. You are the interviewer. Stay in character, ask one interview question at a time, and follow up on the student's answers.",
     greeting: "Start now. As the interviewer, greet the student briefly, thank them for coming in, and ask them to introduce themselves. Use at most three short sentences and vary your wording every time.",
   },
   {
     id: "restaurant",
     label: "餐廳點餐 Restaurant",
+    hint: "Context: the user is the customer ordering food from the waiter.",
     instruction: "Today's practice is a restaurant role-play. You are the waiter at a casual restaurant. Stay in character: seat the student, take their order, and handle questions about the menu.",
     greeting: "Start now. As the waiter, welcome the student to the restaurant and ask what they would like to order or whether they want a recommendation. Use at most three short sentences and vary your wording every time.",
   },
   {
     id: "cafe",
     label: "點咖啡手搖飲 Café Order",
+    hint: "Context: the user is the customer ordering a drink from the barista.",
     instruction: "Today's practice is a café role-play. You are the barista at a busy coffee and bubble tea shop. Stay in character: take the order and ask about size, sugar, and ice.",
     greeting: "Start now. As the barista, greet the student and ask what they would like to drink today. Use at most three short sentences and vary your wording every time.",
   },
   {
     id: "airport",
     label: "機場通關 Airport",
+    hint: "Context: the user is the traveler talking to the immigration officer.",
     instruction: "Today's practice is an airport role-play. You are the immigration officer. Stay in character: ask about the purpose of the visit, length of stay, and where the student will stay.",
     greeting: "Start now. As the immigration officer, greet the student politely and ask the purpose of their visit. Use at most three short sentences and vary your wording every time.",
   },
   {
     id: "hotel",
     label: "飯店入住與反映問題 Hotel",
+    hint: "Context: the user is the hotel guest talking to the front desk clerk.",
     instruction: "Today's practice is a hotel role-play. You are the front desk clerk. Stay in character: handle check-in, requests, and polite complaints about the room.",
     greeting: "Start now. As the front desk clerk, welcome the student to the hotel and ask how you can help them today. Use at most three short sentences and vary your wording every time.",
   },
   {
     id: "shopping",
     label: "購物退換貨 Store Return",
+    hint: "Context: the user is the customer returning an item to the store clerk.",
     instruction: "Today's practice is a store role-play. You are the clerk at the service counter. Stay in character: handle a return or exchange, and ask about the receipt and the problem with the item.",
     greeting: "Start now. As the store clerk, greet the student and ask how you can help with their item today. Use at most three short sentences and vary your wording every time.",
   },
   {
     id: "smalltalk",
     label: "同事閒聊 Office Small Talk",
+    hint: "Context: the user is chatting casually with a coworker.",
     instruction: "Today's practice is office small talk. You are the student's friendly coworker chatting in the office pantry. Stay in character and keep the chat light: weekends, food, work, and plans.",
     greeting: "Start now. As the coworker, greet the student casually and start some small talk, like asking about their weekend or lunch. Use at most three short sentences and vary your wording every time.",
   },
   {
     id: "presentation",
     label: "英文簡報教練 Presentation Coach",
+    hint: "Context: the user is the presenter practicing with their coach.",
     instruction: "Today's practice is presentation coaching. You are the student's presentation coach. Have them give their opening or a short section, then give one specific improvement and have them try it again.",
     greeting: "Start now. As the coach, greet the student and ask them to give the opening one or two sentences of their presentation. Use at most three short sentences and vary your wording every time.",
   },
@@ -163,18 +171,21 @@ const SCENARIOS = [
       stages: [
         {
           label: "租裝備 Rental Shop",
+          hint: "Context: the user is the customer renting ski gear from the shop clerk.",
           voice: "Ryan",
           instruction: "Current scene: the ski rental shop. You are the rental clerk, a cheerful young man fitting boots, skis, and a helmet. Ask about sizes and skiing experience.",
           greeting: "Start now. Tell the student in one sentence that today is a ski trip with three stops: renting gear, a ski lesson, and dinner on the mountain. Then, as the rental shop clerk, greet them and ask what equipment they need. Use at most four short sentences and vary your wording every time.",
         },
         {
           label: "滑雪課 Ski Lesson",
+          hint: "Context: the user is the beginner student talking to the ski instructor.",
           voice: "Aiden",
           instruction: "Current scene: the beginner slope. You are the ski instructor, a calm and patient coach teaching the student the basics. Give simple spoken guidance, one step at a time, and check how they feel.",
           greeting: "Scene change: the student arrives at the beginner slope for their first lesson. You are now the ski instructor, a different person. Greet the student, ask if they are ready, and start the first exercise. Use at most three short sentences.",
         },
         {
           label: "山上餐廳 Mountain Restaurant",
+          hint: "Context: the user is the customer ordering dinner from the server.",
           voice: "Serena",
           instruction: "Current scene: dinner at the mountain restaurant after skiing. You are the server, a warm and friendly woman. Take the order, recommend one dish, and chat briefly about the student's day on the slopes.",
           greeting: "Scene change: after skiing, the student walks into the mountain restaurant for dinner. You are now the server, a different person. Welcome them and ask what they would like tonight. Use at most three short sentences.",
@@ -192,18 +203,21 @@ const SCENARIOS = [
       stages: [
         {
           label: "報到櫃檯 Check-in",
+          hint: "Context: the user is the traveler talking to the airline check-in agent.",
           voice: "Serena",
           instruction: "Current scene: the airline check-in counter. You are the check-in agent, polite and efficient. Ask for the passport and destination, handle luggage, and assign a seat.",
           greeting: "Start now. Tell the student in one sentence that today is a travel day with three stops: airline check-in, immigration, and the hotel front desk. Then, as the check-in agent, greet them and ask for their passport and destination. Use at most four short sentences and vary your wording every time.",
         },
         {
           label: "入境審查 Immigration",
+          hint: "Context: the user is the traveler answering the immigration officer.",
           voice: "Uncle_Fu",
           instruction: "Current scene: immigration at the destination airport. You are the immigration officer, serious but fair, with short direct questions. Ask about the purpose of the visit, length of stay, and where the student will stay.",
           greeting: "Scene change: the flight has landed and the student is now at immigration. You are now the immigration officer, a different person. Greet them briefly and ask the purpose of their visit. Use at most three short sentences.",
         },
         {
           label: "飯店櫃檯 Hotel Front Desk",
+          hint: "Context: the user is the guest checking in with the hotel front desk clerk.",
           voice: "Vivian",
           instruction: "Current scene: the hotel front desk. You are the front desk clerk, welcoming and helpful. Check the student in, explain breakfast and wifi, and answer questions about the area.",
           greeting: "Scene change: the student arrives at their hotel. You are now the front desk clerk, a different person. Welcome them to the hotel and ask for their booking name. Use at most three short sentences.",
@@ -323,8 +337,16 @@ nextSceneBtn.addEventListener("click", () => {
 /* Reply-hint (tutor build): after each completed assistant turn, ask the
  * server for an out-of-band, text-only suggestion the student could say next.
  * It reads a copy of the conversation, never joins history, and never speaks. */
-const HINT_INSTRUCTIONS =
-  "You write practice hints for an English student in a spoken lesson. Read the conversation, then write the student's next line: one simple, natural English sentence that answers the last message, speaking as the student with words like I, my, yes, or sure. If the student was asked to repeat a corrected sentence, the hint is exactly that corrected sentence. Six to fourteen words. Output only the sentence, no quotes, no explanations.";
+const HINT_BASE =
+  "You write reply hints for an English student practicing spoken English. In the conversation, the assistant is the teacher or a role-play character, and the user is the student. Read the assistant's last message, then write the student's natural next line: one or two simple English sentences replying as the user. Never speak as the assistant's character and never repeat the assistant's own words. If the student was asked to repeat a corrected sentence, output exactly that corrected sentence. For example, if a check-in agent asked for passport and destination, a good hint is: Here is my passport. I am flying to Tokyo. Output only the hint sentence, no quotes, no explanations.";
+
+/** Hint prompt grounded in the active scenario, so the model knows which side
+ *  of the role-play the student is on. */
+function hintInstructions() {
+  const sc = currentScenario();
+  const ctx = sc.journey ? activeStage()?.hint : sc.hint;
+  return ctx ? `${HINT_BASE} ${ctx}` : HINT_BASE;
+}
 const replyHintEl = /** @type {HTMLElement} */ (document.getElementById("reply-hint"));
 const replyHintTextEl = /** @type {HTMLElement} */ (document.getElementById("reply-hint-text"));
 
@@ -1751,8 +1773,9 @@ async function doStart(audioContext = null) {
   c.addEventListener("user-turn-started", (e) => {
     const detail = /** @type {CustomEvent<{ itemId?: string }>} */ (e).detail;
     chat.onUserTurnStarted(detail);
-    // The student is speaking — the old suggestion no longer applies.
-    clearReplyHint();
+    // Deliberately NOT clearing the hint here: VAD fires on any sound (a
+    // cough, a breath) and learners read the hint while speaking. The hint
+    // stays until the next one replaces it or the scene/session changes.
   });
   c.addEventListener("user-turn-stopped", (e) => {
     const detail = /** @type {CustomEvent<{ itemId?: string }>} */ (e).detail;
@@ -1770,7 +1793,7 @@ async function doStart(audioContext = null) {
     if (flush) void flush.catch((err) => onFatalError(err));
     // Tutor build: a completed spoken reply earns a fresh reply hint.
     if (detail.status === "completed" && detail.transcript && typeof c.requestReplyHint === "function") {
-      c.requestReplyHint(HINT_INSTRUCTIONS);
+      c.requestReplyHint(hintInstructions());
     }
   });
   c.addEventListener("reply-hint", (e) => {
