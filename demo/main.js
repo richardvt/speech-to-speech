@@ -174,7 +174,7 @@ const SCENARIOS = [
           hint: "Context: the user is the customer renting ski gear from the shop clerk.",
           voice: "Ryan",
           instruction: "Current scene: the ski rental shop. You are the rental clerk, a cheerful young man fitting boots, skis, and a helmet. Ask about sizes and skiing experience. If the fitting is done, stay in the scene: check the helmet, offer a locker or insurance, or chat about today's snow.",
-          greeting: "Start now. Tell the student in one sentence that today is a ski trip with three stops: renting gear, a ski lesson, and dinner on the mountain. Then, as the rental shop clerk, greet them and ask what equipment they need. Use at most four short sentences and vary your wording every time.",
+          greeting: "Start now, fully in character. You are the rental shop clerk at the ski resort and the student is a customer walking in. Greet them warmly and ask what equipment they need today. Do not explain the practice or mention other scenes. Use at most three short sentences and vary your wording every time.",
         },
         {
           label: "滑雪課 Ski Lesson",
@@ -206,7 +206,7 @@ const SCENARIOS = [
           hint: "Context: the user is the traveler talking to the airline check-in agent.",
           voice: "Serena",
           instruction: "Current scene: the airline check-in counter. You are the check-in agent, polite and efficient. Ask for the passport and destination, handle luggage, and assign a seat. If check-in is done, stay at the counter: talk about boarding time and gate, seat preferences, or baggage rules.",
-          greeting: "Start now. Tell the student in one sentence that today is a travel day with three stops: airline check-in, immigration, and the hotel front desk. Then, as the check-in agent, greet them and ask for their passport and destination. Use at most four short sentences and vary your wording every time.",
+          greeting: "Start now, fully in character. You are the airline check-in agent and the student is a traveler arriving at your counter. Greet them and ask for their passport and destination. Do not explain the practice or mention other scenes. Use at most three short sentences and vary your wording every time.",
         },
         {
           label: "入境審查 Immigration",
