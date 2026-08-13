@@ -1102,15 +1102,19 @@ export class S2sWsRealtimeClient extends EventTarget {
     this.requestResponse();
   }
 
-  /** Ask for an out-of-band, text-only reply suggestion generated against a
-   *  read-only copy of the current conversation (`conversation: "none"`, no
-   *  `input`). It never joins history and never produces audio; the result
-   *  arrives as a `reply-hint` CustomEvent. Safe to call right after
+  /** Ask for an out-of-band, text-only reply suggestion (`conversation:
+   *  "none"`). The context is an explicit `input` seeded with only the
+   *  assistant's last spoken line — never the conversation copy, whose hidden
+   *  stage-direction prompts (startup greeting, scene changes) would poison
+   *  the hint. Never joins history, never produces audio; the result arrives
+   *  as a `reply-hint` CustomEvent. Safe to call right after
    *  `response-finished` — the response slot is free by then.
-   *  @param {string} instructions */
-  requestReplyHint(instructions) {
+   *  @param {string} instructions @param {string} lastAssistantLine */
+  requestReplyHint(instructions, lastAssistantLine) {
     if (!this._ws || this._ws.readyState !== WebSocket.OPEN) return;
     if (this._hintPending || this._hintResponseId) return;
+    const line = (lastAssistantLine || "").trim();
+    if (!line) return;
     this._hintPending = true;
     this._send({
       type: "response.create",
@@ -1119,6 +1123,18 @@ export class S2sWsRealtimeClient extends EventTarget {
         output_modalities: ["text"],
         metadata: { [HINT_METADATA_KEY]: "1" },
         instructions,
+        input: [
+          {
+            type: "message",
+            role: "user",
+            content: [
+              {
+                type: "input_text",
+                text: `The teacher or role-play character just said to the student: "${line}" Write the student's reply now.`,
+              },
+            ],
+          },
+        ],
       },
     });
   }

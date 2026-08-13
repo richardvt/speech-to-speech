@@ -1791,9 +1791,10 @@ async function doStart(audioContext = null) {
     chat.onResponseFinished(detail);
     const flush = toolBatches.finish(detail.responseId, detail.status);
     if (flush) void flush.catch((err) => onFatalError(err));
-    // Tutor build: a completed spoken reply earns a fresh reply hint.
+    // Tutor build: a completed spoken reply earns a fresh reply hint, grounded
+    // only in the line just spoken (full history would leak stage directions).
     if (detail.status === "completed" && detail.transcript && typeof c.requestReplyHint === "function") {
-      c.requestReplyHint(hintInstructions());
+      c.requestReplyHint(hintInstructions(), detail.transcript);
     }
   });
   c.addEventListener("reply-hint", (e) => {
